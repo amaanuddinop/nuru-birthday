@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For My Nuru ❤️</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: 'Outfit', sans-serif;
+            background-color: #030712; 
+            transition: background-color 1.5s ease-in-out;
+            color: #ffffff;
+            touch-action: manipulation;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .font-serif { font-family: 'Playfair Display', serif; }
+        .font-signature { font-family: 'Great Vibes', cursive; }
+
+        .fade-element {
+            opacity: 0;
+            transform: translateY(15px);
+            transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+            will-change: opacity, transform; 
+        }
+        .fade-element.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .fade-element.exit {
+            opacity: 0;
+            transform: translateY(-15px);
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .animate-heartbeat { 
+            animation: heartbeat 1.5s infinite ease-in-out; 
+            will-change: transform;
+        }
+
+        .tap-sparkle {
+            position: absolute;
+            pointer-events: none;
+            animation: floatUp 0.8s ease-out forwards;
+            font-size: 1.5rem;
+            z-index: 50;
+            will-change: transform, opacity;
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(0.5); }
+            100% { opacity: 0; transform: translateY(-60px) scale(1.2); }
+        }
+
+        .glass-letter {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            border-radius: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            will-change: transform, opacity;
+        }
+
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(251, 113, 133, 0.5); border-radius: 10px; }
+        
+        .pointer-events-none-inner * { pointer-events: none; }
+    </style>
+</head>
+<body id="bg-layer">
+
+    <audio id="bg-music" loop preload="auto">
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="entry-stage" class="absolute inset-0 flex items-center justify-center z-50 bg-[#030712] transition-opacity duration-700">
+        <button onclick="startExperience()" class="px-8 py-4 rounded-full border border-rose-500/40 text-rose-300 tracking-[0.2em] uppercase text-sm font-semibold transition-transform active:scale-95 animate-pulse">
+            Tap to Enter
+        </button>
+    </div>
+
+    <div id="countdown-stage" class="hidden absolute inset-0 flex flex-col items-center justify-center z-40 opacity-0 transition-opacity duration-700 px-4">
+        <h2 class="font-serif italic text-3xl md:text-5xl text-rose-400 mb-10 text-center">
+            Waiting for your special day...
+        </h2>
+        
+        <div class="flex justify-center items-center gap-4 md:gap-10 text-center animate-heartbeat">
+            <div class="flex flex-col w-20 md:w-28">
+                <span id="hours" class="text-6xl md:text-8xl font-light text-white tracking-tighter">00</span>
+                <span class="text-xs md:text-sm text-rose-500 font-bold uppercase tracking-widest mt-2">Hours</span>
+            </div>
+            <span class="text-5xl md:text-7xl font-light text-rose-500/40 pb-6">:</span>
+            <div class="flex flex-col w-20 md:w-28">
+                <span id="minutes" class="text-6xl md:text-8xl font-light text-white tracking-tighter">00</span>
+                <span class="text-xs md:text-sm text-rose-500 font-bold uppercase tracking-widest mt-2">Mins</span>
+            </div>
+            <span class="text-5xl md:text-7xl font-light text-rose-500/40 pb-6">:</span>
+            <div class="flex flex-col w-20 md:w-28">
+                <span id="seconds" class="text-6xl md:text-8xl font-light text-white tracking-tighter">00</span>
+                <span class="text-xs md:text-sm text-rose-500 font-bold uppercase tracking-widest mt-2">Secs</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="story-stage" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-30 pointer-events-none-inner" onclick="nextStep(event)">
+        <div class="w-full h-full absolute inset-0 z-0"></div> 
+        <h1 id="story-text" class="font-serif italic text-2xl md:text-5xl leading-relaxed md:leading-snug max-w-4xl fade-element relative z-10"></h1>
+        <p id="tap-hint" class="absolute bottom-12 text-white/40 tracking-[0.3em] uppercase text-xs animate-pulse opacity-0 transition-opacity duration-700">
+            Tap anywhere to continue
+        </p>
+    </div>
+
+    <div id="finale-stage" class="hidden absolute inset-0 flex items-center justify-center p-4 md:p-8 z-20 opacity-0 transition-opacity duration-1000">
+        <div class="glass-letter w-full max-w-2xl h-[85vh] md:h-[80vh] flex flex-col transform scale-95 transition-transform duration-1000" id="final-card">
+            
+            <div class="text-center pt-8 pb-4 px-6 relative z-10 border-b border-white/10">
+                <h2 class="font-serif italic text-4xl md:text-5xl text-rose-200 font-bold mb-1">
+                    Happy Birthday, Love.
+                </h2>
+                <div class="text-rose-400 tracking-[0.4em] text-xs uppercase mt-3">To my absolute universe</div>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto px-6 md:px-10 py-6 custom-scroll relative z-10">
+                <div class="text-gray-100 leading-relaxed space-y-6 text-base md:text-lg font-light">
+                    <p><span class="text-3xl font-serif text-rose-400">E</span>very single day with you feels like magic, but today is entirely about celebrating the most beautiful soul to ever walk into my life.</p>
+                    <p>When I think back to November 20th, 2024, I smile because I had no idea that the stranger I saw that day would end up holding my entire heart. By November 24th, 2025, when we finally talked, my world completely changed color.</p>
+                    <p>I cherish every single phase we've been through. From strangers, to friends, to calling you my Bahen, to best friends. You became my absolute closest insaan. And then, somewhere along the way, I fell hopelessly in love with you.</p>
+                    <p>You are my Namoni. You are my Nuru. You are the girl who brings me pure peace just by existing.</p>
+                    <p>You are my Girlfriend now, my entire world. And I promise you this—one day, you will be my Wife. I will spend the rest of my life trying to make your birthdays as special as you make every ordinary day for me.</p>
+                    <p class="text-xl font-serif text-rose-300 italic pt-4 text-center">
+                        "I loved you yesterday, I love you today, and I will love you until my last breath."
+                    </p>
+                </div>
+            </div>
+
+            <div class="pb-6 pt-2 px-8 relative z-10 text-right">
+                <p class="text-gray-300 text-sm mb-1">Forever yours,</p>
+                <p class="font-signature text-5xl text-rose-400">Amaan</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 5-SECOND TEST TIMER
+        let targetDate = new Date().getTime() + 5000;
+
+        function startExperience() {
+            const music = document.getElementById('bg-music');
+            music.volume = 0.4;
+            music.play().catch(e => console.log("Audio waiting..."));
+
+            document.getElementById('entry-stage').classList.add('opacity-0');
+            setTimeout(() => {
+                document.getElementById('entry-stage').style.display = 'none';
+                const countdown = document.getElementById('countdown-stage');
+                countdown.classList.remove('hidden');
+                setTimeout(() => countdown.classList.remove('opacity-0'), 50);
+            }, 700);
+        }
+
+        const timer = setInterval(function() {
+            const now = new Date().getTime();
+            const distance = targetDate - now;
+
+            if (distance <= 0) {
+                clearInterval(timer);
+                triggerStoryTransition();
+                return;
+            }
+
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            document.getElementById("hours").innerText = hours.toString().padStart(2, '0');
+            document.getElementById("minutes").innerText = minutes.toString().padStart(2, '0');
+            document.getElementById("seconds").innerText = seconds.toString().padStart(2, '0');
+        }, 1000);
+
+        function triggerStoryTransition() {
+            const countdown = document.getElementById('countdown-stage');
+            countdown.classList.add('opacity-0');
+
+            setTimeout(() => {
+                countdown.classList.add('hidden');
+                const storyStage = document.getElementById('story-stage');
+                storyStage.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    nextStep(); 
+                    document.getElementById('tap-hint').classList.remove('opacity-0');
+                }, 300);
+            }, 700);
+        }
+
+        const storySteps = [
+            "Every great love story has a timeline...",
+            "20 Nov 2024.<br><span class='text-xl md:text-3xl text-gray-300 font-sans mt-4 block'>I saw you for the very first time. You were a Stranger, but my soul recognized you.</span>",
+            "24 Nov 2025.<br><span class='text-xl md:text-3xl text-gray-300 font-sans mt-4 block'>The day we finally talked. A Stranger became a Friend, and my world shifted.</span>",
+            "Then, the journey truly began.<br><span class='text-xl md:text-3xl text-rose-200 font-sans font-semibold mt-4 block'>Friend ➔ Bahen ➔ Close Friend</span>",
+            "Through late-night talks and endless laughs...<br><span class='text-xl md:text-3xl text-rose-300 font-sans font-semibold mt-4 block'>Bestfriend ➔ Bestie ➔ My Closest Insaan.</span>",
+            "And somewhere along the way, I fell completely in love.<br><span class='text-2xl md:text-4xl text-rose-400 font-sans font-bold mt-4 block tracking-wide'>You became my Namoni. My Nuru. My Love.</span>",
+            "You are my Girlfriend now... my entire world.<br><span class='text-xl md:text-3xl text-gray-200 font-sans mt-4 block'>And I promise you this: one day, you will be my Wife. 💍</span>",
+            "But today... today is about you."
+        ];
+
+        const bgColors = [
+            "#030712", "#0f172a", "#1e1b4b", "#3b0764", "#701a75", "#881337", "#be123c", "#4c0519" 
+        ];
+
+        let currentStep = -1;
+        let isAnimating = false;
+
+        function nextStep(event) {
+            if (isAnimating) return;
+
+            if (event && event.type === 'click') {
+                const sparkle = document.createElement('div');
+                sparkle.innerHTML = ['💖','✨','🤍'][Math.floor(Math.random()*3)];
+                sparkle.className = 'tap-sparkle';
+                sparkle.style.left = (event.clientX - 15) + 'px';
+                sparkle.style.top = (event.clientY - 15) + 'px';
+                document.body.appendChild(sparkle);
+                setTimeout(() => { if (sparkle.parentNode) sparkle.parentNode.removeChild(sparkle); }, 800);
+            }
+
+            isAnimating = true;
+            currentStep++;
+
+            const textElement = document.getElementById('story-text');
+            const bgLayer = document.getElementById('bg-layer');
+
+            if (currentStep > 0) {
+                textElement.classList.remove('visible');
+                textElement.classList.add('exit');
+            }
+
+            setTimeout(() => {
+                if (currentStep >= storySteps.length) {
+                    triggerLetterFinale();
+                    return;
+                }
+
+                textElement.innerHTML = storySteps[currentStep];
+                bgLayer.style.backgroundColor = bgColors[currentStep];
+
+                textElement.classList.remove('exit');
+                requestAnimationFrame(() => {
+                    textElement.classList.add('visible');
+                    isAnimating = false;
+                });
+
+            }, currentStep === 0 ? 0 : 800);
+        }
+
+        function triggerLetterFinale() {
+            document.getElementById('story-stage').classList.add('opacity-0');
+            
+            setTimeout(() => {
+                document.getElementById('story-stage').classList.add('hidden');
+                
+                const finaleStage = document.getElementById('finale-stage');
+                const card = document.getElementById('final-card');
+                
+                finaleStage.classList.remove('hidden');
+                void finaleStage.offsetWidth; 
+                
+                finaleStage.classList.remove('opacity-0');
+                card.classList.remove('scale-95');
+                card.classList.add('scale-100');
+                
+                fireOptimizedConfetti();
+            }, 800);
+        }
+
+        function fireOptimizedConfetti() {
+            const duration = 5 * 1000;
+            const animationEnd = Date.now() + duration;
+            const defaults = { startVelocity: 25, spread: 360, ticks: 60, zIndex: 100, colors: ['#fca5a5', '#fecdd3', '#ffffff', '#fb7185'] };
+
+            function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+
+            const interval = setInterval(function() {
+                const timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) return clearInterval(interval);
+                
+                const particleCount = 20 * (timeLeft / duration);
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 400); 
+        }
+    </script>
+</body>
+</html>
